@@ -6,16 +6,15 @@ import Entypo from "@expo/vector-icons/Entypo";
 import Checkbox from "expo-checkbox";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
-import React, { useState } from "react";
+import { useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
-
-
 
 import { sendOTP } from "../authController/sendOTP";
 
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
+import { uploadImage } from "@/services/imageService";
 import {
     ActivityIndicator,
     Alert,
@@ -29,14 +28,11 @@ import {
     Text,
     TextInput,
     TouchableOpacity,
-    View
+    View,
 } from "react-native";
-
 
 // Key to store pending home sign-up data in AsyncStorage
 const PENDING_SIGNUP_KEY = "pendingSignUp";
-
-
 
 export default function signUp() {
     const router = useRouter();
@@ -54,10 +50,9 @@ export default function signUp() {
     const [error, setError] = useState({});
     const [showSuccess, setShowSuccess] = useState(false);
     const [secureMode_password, setSecureMode_password] = useState(true);
-    const [secureMode_conPassword, setSecureMode_conPassword] = useState(true)
+    const [secureMode_conPassword, setSecureMode_conPassword] = useState(true);
     const [imageUploading, setImageUploading] = useState(false);
     const [showSourcePicker, setShowSourcePicker] = useState(false);
-
 
     const restaurantProfileData = {
         restaurantName: restaurantName,
@@ -67,7 +62,6 @@ export default function signUp() {
     };
 
     const handleChange = (field, value) => {
-
         // Clearing Error
         clearErrors();
 
@@ -82,9 +76,7 @@ export default function signUp() {
         else if (field === "imageUri") setImageUri(value);
     };
 
-
     const handleSignUp = async () => {
-
         const newError = {};
 
         // Validation regex patterns
@@ -94,15 +86,22 @@ export default function signUp() {
         };
         const mobileRegex = /^\d{10}$/;
 
-        if (!restaurantName.trim()) newError.restaurantName = "Restaurant name is required.";
+        if (!restaurantName.trim())
+            newError.restaurantName = "Restaurant name is required.";
         if (!email.trim()) newError.email = "Email is required.";
-        else if (!emailRegex.test(email.trim())) newError.email = "Invalid email format.";
-        if (!mobileNumber.trim()) newError.mobileNumber = "Mobile number is required.";
-        else if (!mobileRegex.test(mobileNumber.trim())) newError.mobileNumber = "Invalid mobile number format.";
+        else if (!emailRegex.test(email.trim()))
+            newError.email = "Invalid email format.";
+        if (!mobileNumber.trim())
+            newError.mobileNumber = "Mobile number is required.";
+        else if (!mobileRegex.test(mobileNumber.trim()))
+            newError.mobileNumber = "Invalid mobile number format.";
         if (!password.trim()) newError.password = "Password is required.";
-        else if (!passwordRegex.length.test(password.trim())) newError.password = "Password must be at least 6 characters long.";
-        if (!confirmPassword.trim()) newError.confirmPassword = "Please confirm your password.";
-        else if (password.trim() !== confirmPassword.trim()) newError.confirmPassword = "Passwords do not match.";
+        else if (!passwordRegex.length.test(password.trim()))
+            newError.password = "Password must be at least 6 characters long.";
+        if (!confirmPassword.trim())
+            newError.confirmPassword = "Please confirm your password.";
+        else if (password.trim() !== confirmPassword.trim())
+            newError.confirmPassword = "Passwords do not match.";
 
         setError(newError);
         setShowSuccess(Object.keys(newError).length === 0);
@@ -110,27 +109,28 @@ export default function signUp() {
             return;
         }
 
-
         // Sign in logic
         try {
             setLoading(true);
             setImageUploading(true);
 
-            const tempUID = Math.random().toString(36).substring(2, 15);
-            const restaurentImage = await uploadrestaurentImage(imageUri, tempUID);
+            const restaurentImage = await uploadImage(imageUri, {
+                bucket: "student-record-books",
+                folder: "restaurant",
+                prefix: "banner",
+            });
 
             const otp = Math.floor(100000 + Math.random() * 900000).toString();
-            console.log("Restaurant Image ", restaurentImage)
+            console.log("Restaurant Image ", restaurentImage);
             // send otp to user email
             await sendOTP(email, otp);
             console.log("Generated OTP from params:", otp);
 
-                 // Update restaurantProfileData with the image URL
+            // Update restaurantProfileData with the image URL
             const updatedrestaurantProfileData = {
                 ...restaurantProfileData,
                 image: restaurentImage,
             };
-
 
             await AsyncStorage.setItem(
                 PENDING_SIGNUP_KEY,
@@ -147,14 +147,14 @@ export default function signUp() {
             });
         } catch (error) {
             console.error("Error during sign up:", error);
-            Alert.alert("Sign Up Failed", "An error occurred. Please try again.");
+            Alert.alert(
+                "Sign Up Failed",
+                "An error occurred. Please try again.",
+            );
         } finally {
             setLoading(false);
         }
-
     };
-
-
 
     const clearErrors = () => {
         if (Object.keys(error).length === 0) return;
@@ -163,13 +163,12 @@ export default function signUp() {
 
     /**
      * Image Picker Methods
-     * 
+     *
      */
     // Clear selected image
     const clearImage = () => {
         setImageUri(null);
     };
-
 
     const askImageSource = () => {
         setShowSourcePicker(true);
@@ -185,41 +184,42 @@ export default function signUp() {
         try {
             let permission;
 
-            if (source === 'camera') {
+            if (source === "camera") {
                 permission = await ImagePicker.requestCameraPermissionsAsync();
                 if (!permission.granted) {
                     alert("Camera permission is required!");
                     return;
                 }
             } else {
-                permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+                permission =
+                    await ImagePicker.requestMediaLibraryPermissionsAsync();
                 if (!permission.granted) {
                     alert("Gallery permission is required!");
                     return;
                 }
             }
 
-            const result = source === 'camera'
-                ? await ImagePicker.launchCameraAsync({
-                    cameraType: ImagePicker.CameraType.back,
-                    allowsEditing: false,
-                    quality: 0.75,
-                })
-                : await ImagePicker.launchImageLibraryAsync({
-                    mediaTypes: ImagePicker.MediaTypeOptions.Images,
-                    allowsEditing: false,
-                    quality: 0.75,
-                });
+            const result =
+                source === "camera"
+                    ? await ImagePicker.launchCameraAsync({
+                          cameraType: ImagePicker.CameraType.back,
+                          allowsEditing: false,
+                          quality: 0.75,
+                      })
+                    : await ImagePicker.launchImageLibraryAsync({
+                          mediaTypes: ImagePicker.MediaTypeOptions.Images,
+                          allowsEditing: false,
+                          quality: 0.75,
+                      });
 
             if (!result.canceled) {
                 setImageUri(result.assets[0].uri);
-                console.log("Selected image URI:", result.assets[0].uri)
+                console.log("Selected image URI:", result.assets[0].uri);
             }
         } catch (error) {
             alert("Error selecting image: " + error.message);
         }
     };
-
 
     const uploadrestaurentImage = async (uri, uid) => {
         const response = await fetch(uri);
@@ -245,9 +245,6 @@ export default function signUp() {
         return data.publicUrl;
     };
 
-
-
-
     return (
         <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
             <KeyboardAvoidingView
@@ -260,17 +257,24 @@ export default function signUp() {
                     keyboardShouldPersistTaps="handled"
                     showsVerticalScrollIndicator={false}
                 >
-                    <Text style={globalStyles.titleText}>Create Account as Restaurant</Text>
+                    <Text style={globalStyles.titleText}>
+                        Create Account as Restaurant
+                    </Text>
 
                     <View>
                         <TextInput
                             style={globalStyles.input}
                             placeholder="Restaurant Name"
                             value={restaurantName}
-                            onChangeText={(value) => handleChange("restaurantName", value)}
-
+                            onChangeText={(value) =>
+                                handleChange("restaurantName", value)
+                            }
                         />
-                        {error.restaurantName ? <Text style={styles.errorText}>{error.restaurantName}</Text> : null}
+                        {error.restaurantName ? (
+                            <Text style={styles.errorText}>
+                                {error.restaurantName}
+                            </Text>
+                        ) : null}
                     </View>
 
                     <View>
@@ -278,10 +282,14 @@ export default function signUp() {
                             style={globalStyles.input}
                             placeholder="Email"
                             value={email}
-                            onChangeText={(value) => handleChange("email", value)}
+                            onChangeText={(value) =>
+                                handleChange("email", value)
+                            }
                         />
                     </View>
-                    {error.email ? <Text style={styles.errorText}>{error.email}</Text> : null}
+                    {error.email ? (
+                        <Text style={styles.errorText}>{error.email}</Text>
+                    ) : null}
                     <View>
                         <TextInput
                             style={globalStyles.input}
@@ -289,70 +297,99 @@ export default function signUp() {
                             maxLength={10}
                             placeholder="Mobile Number"
                             value={mobileNumber}
-                            onChangeText={(value) => handleChange("mobileNumber", value)}
+                            onChangeText={(value) =>
+                                handleChange("mobileNumber", value)
+                            }
                         />
-                        {error.mobileNumber ? <Text style={styles.errorText}>{error.mobileNumber}</Text> : null}
+                        {error.mobileNumber ? (
+                            <Text style={styles.errorText}>
+                                {error.mobileNumber}
+                            </Text>
+                        ) : null}
                     </View>
 
                     <View>
                         <View style={styles.passwordContainer}>
                             <TextInput
-                                style={[globalStyles.input, styles.passwordInput]}
+                                style={[
+                                    globalStyles.input,
+                                    styles.passwordInput,
+                                ]}
                                 placeholder="Password"
                                 secureTextEntry={secureMode_password}
                                 value={password}
                                 maxLength={12}
-                                onChangeText={(value) => handleChange("password", value)}
+                                onChangeText={(value) =>
+                                    handleChange("password", value)
+                                }
                             />
                             <TouchableOpacity
-                                onPress={() => setSecureMode_password(!secureMode_password)}
+                                onPress={() =>
+                                    setSecureMode_password(!secureMode_password)
+                                }
                                 style={styles.icon}
                                 activeOpacity={0.7}
                             >
                                 <MaterialCommunityIcons
-                                    name={secureMode_password ? "eye-off" : "eye"}
+                                    name={
+                                        secureMode_password ? "eye-off" : "eye"
+                                    }
                                     size={30}
                                     color="gray"
-
                                 />
                             </TouchableOpacity>
                         </View>
-                        {error.password ? <Text style={styles.errorText}>{error.password}</Text> : null}
-
+                        {error.password ? (
+                            <Text style={styles.errorText}>
+                                {error.password}
+                            </Text>
+                        ) : null}
                     </View>
 
                     <View>
                         <View style={styles.passwordContainer}>
                             <TextInput
-                                style={[globalStyles.input, styles.passwordInput]}
+                                style={[
+                                    globalStyles.input,
+                                    styles.passwordInput,
+                                ]}
                                 placeholder="Confirm Password"
                                 secureTextEntry={secureMode_conPassword}
                                 value={confirmPassword}
                                 maxLength={12}
-                                onChangeText={(value) => handleChange("confirmPassword", value)}
+                                onChangeText={(value) =>
+                                    handleChange("confirmPassword", value)
+                                }
                             />
                             <TouchableOpacity
-                                onPress={() => setSecureMode_conPassword(!secureMode_conPassword)}
+                                onPress={() =>
+                                    setSecureMode_conPassword(
+                                        !secureMode_conPassword,
+                                    )
+                                }
                                 style={styles.icon}
                                 activeOpacity={0.7}
                             >
                                 <MaterialCommunityIcons
-                                    name={secureMode_conPassword ? "eye-off" : "eye"}
+                                    name={
+                                        secureMode_conPassword
+                                            ? "eye-off"
+                                            : "eye"
+                                    }
                                     size={30}
                                     color="gray"
-
                                 />
                             </TouchableOpacity>
-
                         </View>
-                        {error.confirmPassword ? <Text style={styles.errorText}>{error.confirmPassword}</Text> : null}
+                        {error.confirmPassword ? (
+                            <Text style={styles.errorText}>
+                                {error.confirmPassword}
+                            </Text>
+                        ) : null}
                     </View>
-
-
 
                     {/* Image Picker */}
                     <View style={{ marginVertical: 15 }}>
-
                         {/**Check imageUrl*/}
 
                         {imageUri ? (
@@ -370,34 +407,49 @@ export default function signUp() {
                                 />
                                 <View style={{ flexDirection: "row", gap: 10 }}>
                                     <TouchableOpacity
-                                        style={[styles.image_button, { flex: 1 }]}
-                                        onPress={() => openImagePicker("camera")}
+                                        style={[
+                                            styles.image_button,
+                                            { flex: 1 },
+                                        ]}
+                                        onPress={() =>
+                                            openImagePicker("camera")
+                                        }
                                         disabled={imageUploading}
                                     >
-                                        <Text style={styles.image_button_text}>Camera</Text>
+                                        <Text style={styles.image_button_text}>
+                                            Camera
+                                        </Text>
                                     </TouchableOpacity>
                                     <TouchableOpacity
-                                        style={[styles.image_button, { flex: 1 }]}
-                                        onPress={() => openImagePicker("gallery")}
+                                        style={[
+                                            styles.image_button,
+                                            { flex: 1 },
+                                        ]}
+                                        onPress={() =>
+                                            openImagePicker("gallery")
+                                        }
                                         disabled={imageUploading}
                                     >
-                                        <Text style={styles.image_button_text}>Gallery</Text>
+                                        <Text style={styles.image_button_text}>
+                                            Gallery
+                                        </Text>
                                     </TouchableOpacity>
                                     <TouchableOpacity
-                                        style={[styles.image_button, { flex: 1, backgroundColor: "red" }]}
+                                        style={[
+                                            styles.image_button,
+                                            { flex: 1, backgroundColor: "red" },
+                                        ]}
                                         onPress={clearImage}
                                         disabled={imageUploading}
                                     >
-                                        <Text style={styles.image_button_text}> Remove</Text>
+                                        <Text style={styles.image_button_text}>
+                                            {" "}
+                                            Remove
+                                        </Text>
                                     </TouchableOpacity>
                                 </View>
-
                             </View>
-
-
                         ) : (
-
-
                             <View style={{ gap: 10 }}>
                                 {/* If no image selected, show placeholder with option to select image */}
                                 <TouchableOpacity
@@ -421,7 +473,11 @@ export default function signUp() {
                             </View>
                         )}
 
-                        {error.imageUri ? <Text style={styles.errorText}>{error.imageUri}</Text> : null}
+                        {error.imageUri ? (
+                            <Text style={styles.errorText}>
+                                {error.imageUri}
+                            </Text>
+                        ) : null}
                     </View>
 
                     <View style={styles.termsContainer}>
@@ -429,32 +485,55 @@ export default function signUp() {
                             <Checkbox
                                 style={styles.checkbox}
                                 value={isChecked}
-                                onValueChange={(value) => handleChange("isChecked", value)}
+                                onValueChange={(value) =>
+                                    handleChange("isChecked", value)
+                                }
                                 color={Colors.default.primary}
                             />
-                            <Text style={[globalStyles.regularText, styles.termsText]}>
-                                By selecting checkbox accept the terms and conditions
+                            <Text
+                                style={[
+                                    globalStyles.regularText,
+                                    styles.termsText,
+                                ]}
+                            >
+                                By selecting checkbox accept the terms and
+                                conditions
                             </Text>
                         </View>
-                        {error.isChecked ? <Text style={styles.termsErrorText}>{error.isChecked}</Text> : null}
+                        {error.isChecked ? (
+                            <Text style={styles.termsErrorText}>
+                                {error.isChecked}
+                            </Text>
+                        ) : null}
                     </View>
 
                     {loading ? (
-
-                        <ActivityIndicator size="large" color={Colors.default.primary} />
+                        <ActivityIndicator
+                            size="large"
+                            color={Colors.default.primary}
+                        />
                     ) : (
                         <View>
                             <TouchableOpacity
-                                style={[globalStyles.button, { marginTop: "auto" }]}
+                                style={[
+                                    globalStyles.button,
+                                    { marginTop: "auto" },
+                                ]}
                                 onPress={handleSignUp}
                                 disabled={loading}
                             >
-                                <Text style={globalStyles.buttonText}>Sign Up</Text>
+                                <Text style={globalStyles.buttonText}>
+                                    Sign Up
+                                </Text>
                             </TouchableOpacity>
 
                             <View>
                                 <Text
-                                    onPress={() => router.push("/(auth)/(restaurant)/login")}
+                                    onPress={() =>
+                                        router.push(
+                                            "/(auth)/(restaurant)/login",
+                                        )
+                                    }
                                     style={{
                                         marginHorizontal: "auto",
                                         fontFamily: fonts.regular,
@@ -474,12 +553,8 @@ export default function signUp() {
                                     </Text>
                                 </Text>
                             </View>
-
                         </View>
                     )}
-
-
-
                 </ScrollView>
             </KeyboardAvoidingView>
             {/* Image Source Picker Modal */}
@@ -505,15 +580,14 @@ export default function signUp() {
                             padding: 18,
                             gap: 10,
                         }}
-                        onPress={() => { }}
+                        onPress={() => {}}
                     >
                         <Text
                             style={{
-
                                 fontFamily: fonts.semiBold,
                                 color: "white",
                                 marginBottom: 10,
-                                fontSize: fontSizes.subTitle
+                                fontSize: fontSizes.subTitle,
                             }}
                         >
                             Select Image Source
@@ -526,7 +600,9 @@ export default function signUp() {
                             ]}
                             onPress={() => chooseImageSource("camera")}
                         >
-                            <Text style={globalStyles.buttonText}>Open Camera</Text>
+                            <Text style={globalStyles.buttonText}>
+                                Open Camera
+                            </Text>
                         </TouchableOpacity>
 
                         <TouchableOpacity
@@ -536,7 +612,9 @@ export default function signUp() {
                             ]}
                             onPress={() => chooseImageSource("gallery")}
                         >
-                            <Text style={globalStyles.buttonText}>Choose from Gallery</Text>
+                            <Text style={globalStyles.buttonText}>
+                                Choose from Gallery
+                            </Text>
                         </TouchableOpacity>
 
                         <TouchableOpacity
@@ -551,11 +629,9 @@ export default function signUp() {
                     </Pressable>
                 </Pressable>
             </Modal>
-
         </SafeAreaView>
     );
 }
-
 
 const styles = StyleSheet.create({
     screen: {
@@ -606,14 +682,11 @@ const styles = StyleSheet.create({
     },
     icon: {
         padding: 10,
-
     },
     passwordContainer: {
         flexDirection: "row",
         justifyContent: "space-between",
         alignItems: "flex-start",
-
-
     },
     passwordInput: {
         flex: 1,
@@ -651,5 +724,5 @@ const styles = StyleSheet.create({
         color: "white",
         fontSize: 14,
         fontFamily: fonts.semiBold,
-    }
+    },
 });

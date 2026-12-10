@@ -4,10 +4,10 @@ import { fontSizes } from "@/constants/fonts";
 import { globalStyles } from "@/constants/globalStyle";
 import { Colors } from "@/constants/theme";
 import { db } from "@/firebaseConfig";
-import { supabase } from "@/supabaseConfig";
 import Entypo from "@expo/vector-icons/Entypo";
 import { Picker } from "@react-native-picker/picker";
 import * as ImagePicker from "expo-image-picker";
+
 import { useRouter } from "expo-router";
 import {
     addDoc,
@@ -28,6 +28,8 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { uploadImage } from "../../../../services/imageService";
+
 const preference = ["Non-Veg", "Veg"];
 
 export default function Index() {
@@ -37,10 +39,10 @@ export default function Index() {
     const [loading, setLoading] = useState(false);
     const [imageUri, setImageUri] = useState(null);
     const [price, setPrice] = useState(null);
-    
-    const router = useRouter()
 
-    const {userData , loading: userDataLoading} = getUserData()
+    const router = useRouter();
+
+    const { userData, loading: userDataLoading } = getUserData();
 
     const openCamera = async () => {
         const { status } = await ImagePicker.requestCameraPermissionsAsync();
@@ -71,7 +73,7 @@ export default function Index() {
         }
 
         const results = await ImagePicker.launchImageLibraryAsync({
-            mediaTypes: ImagePicker.MediaTypeOptions.Images,
+            mediaTypes: ["images"],
             allowsEditing: false,
             quality: 0.8,
         });
@@ -103,48 +105,22 @@ export default function Index() {
         );
     };
 
-    const uploadImage = async () => {
-        if (!imageUri) {
-            return;
-        }
-
-        const fileExtension = imageUri.split(".").pop();
-        const fileName = `food_${Date.now()}.${fileExtension}`;
-        const filePath = `foods/${fileName}`;
-
-        // convert to blob
-        const response = await fetch(imageUri);
-        const blob = await response.arrayBuffer();
-
-        const { error } = await supabase.storage
-            .from("food-images")
-            .upload(filePath, blob, {
-                contentType: "image/jpeg",
-                upsert: true,
-            });
-
-        if (error) throw error;
-
-        // Get public url
-        const { data } = supabase.storage
-            .from("food-images")
-            .getPublicUrl(filePath);
-
-        return data.publicUrl;
-    };
-
     const handleAddFood = async () => {
         setLoading(true);
 
         if (!userData) {
-            Alert.alert("User Not Found")
-            return
+            Alert.alert("User Not Found");
+            return;
         }
 
         try {
             const restuarantId = userData.uid;
 
-            const imageUrl = await uploadImage(imageUri);
+            const imageUrl = await uploadImage(imageUri, {
+                bucket: "food-images",
+                folder: "foods",
+                prefix: "food",
+            });
             const notSuitableAt = Timestamp.fromMillis(
                 Date.now() + 3 * 60 * 60 * 1000,
             );
@@ -166,7 +142,7 @@ export default function Index() {
             setQuantity(null);
             setVegNonVeg("");
             setImageUri(null);
-            router.navigate("/restuarant/(tabs)/home")
+            router.navigate("/restuarant/(tabs)/home");
         } catch (error) {
             console.log(error);
         } finally {
@@ -175,9 +151,7 @@ export default function Index() {
     };
 
     if (userDataLoading) {
-        return (
-            <Spinner />
-        )
+        return <Spinner />;
     }
 
     return (

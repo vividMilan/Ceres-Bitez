@@ -1,56 +1,54 @@
 {
-  "expo": {
-    "name": "ceres_bitez",
-    "slug": "ceres_bitez",
-    "version": "1.0.0",
-    "orientation": "portrait",
-    "icon": "",
-    "scheme": "ceresbitez",
-    "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
-    "ios": {
-      "supportsTablet": true
-    },
-    "android": {
-      "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "",
-        "backgroundImage": "",
-        "monochromeImage": ""
-      },
-      "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false,
-      "package": "com.remo007.ceres_bitez"
-    },
-    "web": {
-      "output": "static",
-      "favicon": ""
-    },
-    "plugins": [
-      "expo-router",
-      [
-        "expo-splash-screen",
-        {
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 200,
-          "resizeMode": "contain",
-          "backgroundColor": "#ffffff",
-          "dark": {
-            "backgroundColor": "#000000"
-          }
+    "expo": {
+        "name": "ceres_bitez",
+        "slug": "ceres_bitez",
+        "version": "1.0.0",
+        "orientation": "portrait",
+        "icon": "",
+        "scheme": "ceresbitez",
+        "userInterfaceStyle": "automatic",
+        "ios": {
+            "supportsTablet": true
+        },
+        "android": {
+            "adaptiveIcon": {
+                "backgroundColor": "#E6F4FE",
+                "foregroundImage": "",
+                "backgroundImage": "",
+                "monochromeImage": ""
+            },
+            "predictiveBackGestureEnabled": false,
+            "package": "com.remo007.ceres_bitez"
+        },
+        "web": {
+            "output": "static",
+            "favicon": ""
+        },
+        "plugins": [
+            "expo-router",
+            [
+                "expo-splash-screen",
+                {
+                    "image": "./assets/images/splash-icon.png",
+                    "imageWidth": 200,
+                    "resizeMode": "contain",
+                    "backgroundColor": "#ffffff",
+                    "dark": {
+                        "backgroundColor": "#000000"
+                    }
+                }
+            ],
+            "expo-font"
+        ],
+        "experiments": {
+            "typedRoutes": true,
+            "reactCompiler": true
+        },
+        "extra": {
+            "router": {},
+            "eas": {
+                "projectId": "342d2c69-e3d6-47e5-9e94-91f061df5eb4"
+            }
         }
-      ],
-      "expo-font"
-    ],
-    "experiments": {
-      "typedRoutes": true,
-      "reactCompiler": true
-    },
-    "extra": {
-      "router": {},
-      "eas": {
-        "projectId": "342d2c69-e3d6-47e5-9e94-91f061df5eb4"
-      }
     }
-  }
 }
